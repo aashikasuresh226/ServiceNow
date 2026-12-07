@@ -86,11 +86,21 @@ function Dashboard({ onSignOut }: { onSignOut: () => void }) {
     a.click();
     URL.revokeObjectURL(url);
   });
+  const downloadWaitlist = useAction(async () => {
+    const blob = await adminApi.waitlistCsv();
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `hvac-waitlist-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  });
   return (
     <main className="content" style={{ margin: '0 auto' }}>
       <div className="row between">
         <h1>HVAC Connect admin</h1>
         <div className="row" style={{ gap: 8 }}>
+          <Button size="small" icon="download" busy={downloadWaitlist.busy} onClick={() => downloadWaitlist.run()}>Download waitlist</Button>
           <Button size="small" icon="download" busy={download.busy} onClick={() => download.run()}>Download training data</Button>
           <Button size="small" onClick={() => { setAdminKey(null); onSignOut(); }}>Sign out</Button>
         </div>

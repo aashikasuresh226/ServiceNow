@@ -26,6 +26,7 @@ from app.models.service_request import (
     TechLocation,
 )
 from app.models.shop import AvailabilityBlock, Shop, Technician
+from app.models.waitlist import WaitlistEntry
 
 __all__ = [
     "AuthNonce",
@@ -50,4 +51,5 @@ __all__ = [
     "StoredFile",
     "TechLocation",
     "Technician",
+    "WaitlistEntry",
 ]

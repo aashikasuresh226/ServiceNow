@@ -142,6 +142,8 @@ async function request<T>(method: string, path: string, body?: unknown,
 
 export const api = {
   options: () => request<Options>('GET', '/meta/options'),
+  joinWaitlist: (data: { role: string; name: string; email: string; company?: string | null; zip_code?: string | null; source?: string }) =>
+    request<{ ok: boolean }>('POST', '/waitlist', data),
 
   complaints: () => request<ShopComplaint[]>('GET', '/shop/complaints'),
   respondComplaint: (id: string, response: string, resolved: boolean) =>
@@ -308,6 +310,11 @@ export const adminApi = {
   updateComplaint: (id: string, note: string | null, status?: 'open' | 'resolved') =>
     adminRequest<AdminComplaint>('PATCH', `/complaints/${id}`, { note, status }),
   reviews: () => adminRequest<AdminReview[]>('GET', '/reviews'),
+  waitlistCsv: async (): Promise<Blob> => {
+    const r = await fetch(`${API_URL}/admin/waitlist`, { headers: { 'X-Admin-Key': getAdminKey() ?? '' } });
+    if (!r.ok) throw new ApiError(r.status, 'error', `Download failed (${r.status})`);
+    return r.blob();
+  },
   trainingData: async (): Promise<Blob> => {
     const r = await fetch(`${API_URL}/admin/training-data`, { headers: { 'X-Admin-Key': getAdminKey() ?? '' } });
     if (!r.ok) throw new ApiError(r.status, 'error', `Download failed (${r.status})`);

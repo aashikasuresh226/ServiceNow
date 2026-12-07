@@ -72,6 +72,9 @@ export function StartPage() {
             ) : null}
           </div>
         ) : null}
+        <p className="small muted" style={{ margin: '4px 0 0', textAlign: 'center' }}>
+          Not ready yet? <Link to="/waitlist">Join the waitlist</Link>
+        </p>
       </main>
     </div>
   );

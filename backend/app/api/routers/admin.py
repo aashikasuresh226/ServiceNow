@@ -16,7 +16,7 @@ from sqlalchemy import select
 from app.api.deps import ContainerDep, SessionDep
 from app.core.errors import AppError, Unauthorized
 from app.core.security import constant_time_equals
-from app.models import Complaint, ServiceRequest, Shop, Technician
+from app.models import Complaint, ServiceRequest, Shop, Technician, WaitlistEntry
 from app.schemas.api import AdminComplaintIn, AdminComplaintOut, AdminReviewOut
 from app.services.complaint_service import ComplaintService
 from app.services.complaints_view import complaint_views
@@ -145,3 +145,35 @@ async def reviews(
         )
         for r, shop_name, tech_name in rows
     ]
+
+
+@router.get("/waitlist", dependencies=[AdminDep])
+async def waitlist(session: SessionDep, c: ContainerDep) -> Response:
+    """Everyone on the waitlist, newest first, as a CSV file."""
+    import csv
+    import io
+
+    rows = (
+        await session.scalars(select(WaitlistEntry).order_by(WaitlistEntry.created_at.desc()))
+    ).all()
+    out = io.StringIO()
+    writer = csv.writer(out)
+    writer.writerow(["joined", "role", "name", "email", "company", "zip", "source"])
+    for r in rows:
+        writer.writerow(
+            [
+                r.created_at.isoformat(),
+                r.role,
+                r.name,
+                r.email,
+                r.company or "",
+                r.zip_code or "",
+                r.source or "",
+            ]
+        )
+    stamp = c.clock.now().strftime("%Y-%m-%d")
+    return Response(
+        content=out.getvalue(),
+        media_type="text/csv",
+        headers={"Content-Disposition": f'attachment; filename="hvac-waitlist-{stamp}.csv"'},
+    )

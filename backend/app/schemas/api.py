@@ -899,3 +899,15 @@ class HomeVisitOut(Model):
     ends_at: datetime | None
     description: str | None
     status: str  # scheduled | en_route | on_site | working | finished
+
+
+# --- Waitlist -------------------------------------------------------------------------------
+
+
+class WaitlistIn(Model):
+    role: str = Field(pattern="^(homeowner|shop|technician)$")
+    name: str = Field(min_length=1, max_length=80)
+    email: EmailStr
+    company: str | None = Field(default=None, max_length=120)
+    zip_code: str | None = Field(default=None, pattern=r"^\d{5}$")
+    source: str | None = Field(default=None, max_length=32, pattern=r"^[a-z0-9_-]*$")

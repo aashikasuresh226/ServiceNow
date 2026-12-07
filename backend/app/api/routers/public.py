@@ -11,12 +11,13 @@ from fastapi import APIRouter, Header, Query, Request, Response
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 
-from app.api.deps import ContainerDep, SessionDep
+from app.api.deps import ContainerDep, SessionDep, client_ip
 from app.core.errors import NotFound
+from app.core.fieldcrypt import blind_index
 from app.domain import enums
 from app.domain.pricing import DIAGNOSTIC_FEE_CENTS, PRICE_BOOK
-from app.models import Homeowner, ProcessedWebhook, RequestPhoto, Shop
-from app.schemas.api import InviteOut
+from app.models import Homeowner, ProcessedWebhook, RequestPhoto, Shop, WaitlistEntry
+from app.schemas.api import InviteOut, WaitlistIn
 from app.services import media
 from app.services.customer_service import CustomerService
 from app.services.provider_service import ProviderService
@@ -61,6 +62,31 @@ def _options(enum_cls: type[StrEnum]) -> list[dict[str, str]]:
 @router.get("/health")
 async def health() -> dict[str, str]:
     return {"status": "ok"}
+
+
+@router.post("/waitlist")
+async def join_waitlist(
+    body: WaitlistIn, request: Request, session: SessionDep, c: ContainerDep
+) -> dict[str, bool]:
+    """Join the waitlist (from the demo-day QR code or the portal). Signing up twice with the
+    same email and role updates the entry instead of adding another."""
+    c.rate_limiter.check("waitlist", client_ip(request) or "?", limit=20, window_seconds=3600)
+    email = str(body.email).strip().lower()
+    existing = await session.scalar(
+        select(WaitlistEntry).where(
+            WaitlistEntry.email_hash == blind_index("waitlist_email", email),
+            WaitlistEntry.role == body.role,
+        )
+    )
+    entry = existing or WaitlistEntry(role=body.role, email=email, name=body.name.strip())
+    entry.name = body.name.strip()
+    entry.company = (body.company or "").strip() or None
+    entry.zip_code = body.zip_code
+    entry.source = body.source or entry.source
+    if existing is None:
+        session.add(entry)
+    await session.commit()
+    return {"ok": True}
 
 
 @router.get("/meta/options")

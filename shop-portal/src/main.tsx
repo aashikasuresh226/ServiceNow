@@ -16,6 +16,7 @@ import { JobsPage } from './pages/Jobs';
 import { PayoutsOnboarding } from './pages/Payouts';
 import { SettingsPage } from './pages/Settings';
 import { StartPage } from './pages/Start';
+import { WaitlistPage } from './pages/Waitlist';
 import { VerifyLoginPage } from './pages/VerifyLogin';
 import { ForgotPasswordPage, ResetPasswordPage } from './pages/ForgotPassword';
 import { TechniciansPage } from './pages/Technicians';
@@ -31,6 +32,7 @@ createRoot(document.getElementById('root')!).render(
     <BrowserRouter>
       <Routes>
         <Route path="/start" element={<StartPage />} />
+        <Route path="/waitlist" element={<WaitlistPage />} />
         <Route path="/login" element={<AuthPage />} />
         <Route path="/forgot-password" element={<ForgotPasswordPage />} />
         <Route path="/reset-password" element={<ResetPasswordPage />} />
